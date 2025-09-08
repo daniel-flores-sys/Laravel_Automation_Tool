@@ -1,0 +1,13 @@
+/env
+
+/database/__init__.py
+/database/__pycache__/
+
+/generators/__init__.py
+/generators/__pycache__/
+
+/gui/__init__.py
+/gui/__pycache__/
+
+/utils/__init__.py
+/utils/__pycache__/
