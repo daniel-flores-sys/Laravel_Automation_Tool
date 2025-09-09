@@ -2,7 +2,6 @@
 """
 Utilidad para conversión de nombres de tablas/modelos entre idiomas
 utils/language_converter.py
-Versión actualizada con diccionario específico para db_postgrado
 """
 
 import inflect
@@ -12,406 +11,337 @@ class LanguageConverter:
     def __init__(self):
         self.inflect_engine = inflect.engine()
         
-        # Diccionario de traducciones específicas basadas en la BD db_postgrado
-        self.spanish_to_english = {
+        # Mapeo específico para tu base de datos de postgrado
+        self.plural_to_singular_es = {
             # Tablas principales del sistema
-            'universidades': 'universities',
-            'configuraciones': 'configurations',
-            'areas': 'areas',
-            'facultades': 'faculties',
-            'modulos': 'modules',
-            'menus_principales': 'main_menus',
-            'menus': 'menus',
-            'roles': 'roles',
-            'roles_menus_principales': 'role_main_menus',
+            'universidades': 'universidad',
+            'configuraciones': 'configuracion',
+            'areas': 'area',
+            'facultades': 'facultad',
+            'modulos': 'modulo',
+            'menus_principales': 'menu_principal',
+            'menus': 'menu',
+            'roles': 'rol',
+            'roles_menus_principales': 'rol_menu_principal',
             
             # Gestión de ambientes
-            'campus': 'campuses',
-            'edificios': 'buildings',
-            'facultades_edificios': 'faculty_buildings',
-            'bloques': 'blocks',
-            'pisos': 'floors',
-            'pisos_bloques': 'floor_blocks',
-            'tipos_ambientes': 'environment_types',
-            'ambientes': 'environments',
+            'campus': 'campus',
+            'edificios': 'edificio',
+            'facultades_edificios': 'facultad_edificio',
+            'bloques': 'bloque',
+            'pisos': 'piso',
+            'pisos_bloques': 'piso_bloque',
+            'tipos_ambientes': 'tipo_ambiente',
+            'ambientes': 'ambiente',
             
-            # Ubicación geográfica
-            'paises': 'countries',
-            'departamentos': 'departments',
-            'provincias': 'provinces',
-            'localidades': 'localities',
+            # Ubicaciones geográficas
+            'paises': 'pais',
+            'departamentos': 'departamento',
+            'provincias': 'provincia',
+            'localidades': 'localidad',
             
-            # Datos personales
-            'grupos_sanguineos': 'blood_groups',
-            'sexos': 'genders',
-            'estados_civiles': 'marital_statuses',
-            'emision_cedulas': 'id_card_issuers',
-            'personas': 'persons',
-            'usuarios': 'users',
+            # Datos de personas
+            'grupos_sanguineos': 'grupo_sanguineo',
+            'sexos': 'sexo',
+            'estados_civiles': 'estado_civil',
+            'emision_cedulas': 'emision_cedula',
+            'personas': 'persona',
+            'usuarios': 'usuario',
             
-            # Carreras y niveles
-            'carreras_niveles_academicos': 'career_academic_levels',
-            'niveles_academicos': 'academic_levels',
-            'sedes': 'campuses',
-            'modalidades': 'modalities',
-            'carreras': 'careers',
+            # Sistema académico
+            'carreras_niveles_academicos': 'carrera_nivel_academico',
+            'niveles_academicos': 'nivel_academico',
+            'sedes': 'sede',
+            'modalidades': 'modalidad',
+            'carreras': 'carrera',
             
             # Tipos de personas
-            'tipos_personas': 'person_types',
-            'personas_alumnos': 'student_persons',
-            'personas_docentes': 'teacher_persons',
-            'personas_administrativos': 'administrative_persons',
-            'personas_directores_carreras': 'career_director_persons',
-            'personas_decanos': 'dean_persons',
+            'tipos_personas': 'tipo_persona',
+            'personas_alumnos': 'persona_alumno',
+            'personas_docentes': 'persona_docente',
+            'personas_administrativos': 'persona_administrativo',
+            'personas_directores_carreras': 'persona_director_carrera',
+            'personas_decanos': 'persona_decano',
             
             # Gestiones y períodos
-            'gestiones_periodos': 'management_periods',
-            'tipos_evaluaciones_notas': 'grade_evaluation_types',
-            'dias': 'days',
-            'horas_clases': 'class_hours',
-            'cuentas_conceptos': 'account_concepts',
+            'gestiones_periodos': 'gestion_periodo',
+            'tipos_evaluaciones_notas': 'tipo_evaluacion_nota',
+            'dias': 'dia',
+            'horas_clases': 'hora_clase',
             
-            # Postgrado - Administración
-            'personas_directores_posgrados': 'postgraduate_director_persons',
-            'personas_facultades_administradores': 'faculty_administrator_persons',
-            'personas_roles': 'person_roles',
-            'posgrados_programas': 'postgraduate_programs',
-            'personas_alumnos_posgrados': 'postgraduate_student_persons',
-            'cuentas_cargos_posgrados': 'postgraduate_account_charges',
-            'cuentas_cargos_posgrados_conceptos': 'postgraduate_account_charge_concepts',
-            'cuentas_cargos_conceptos_posgrados': 'postgraduate_account_charge_concepts',
-            'posgrados_contratos': 'postgraduate_contracts',
-            'posgrados_contratos_detalles': 'postgraduate_contract_details',
-            'posgrados_contratos_detalles_desglose': 'postgraduate_contract_detail_breakdowns',
-            'posgrados_transacciones': 'postgraduate_transactions',
-            'posgrados_transacciones_detalles': 'postgraduate_transaction_details',
-            'posgrados_transacciones_detalles_desglose': 'postgraduate_transaction_detail_breakdowns',
-            'montos_excedentes': 'excess_amounts',
-            'tramites_documentos': 'document_procedures',
-            'niveles_academicos_tramites_documentos': 'academic_level_document_procedures',
-            'posgrado_alumnos_documentos': 'postgraduate_student_documents',
-            'extractos_bancarios': 'bank_statements',
+            # Conceptos financieros
+            'cuentas_conceptos': 'cuenta_concepto',
             
-            # Postgrado - Académico
-            'posgrado_niveles': 'postgraduate_levels',
-            'posgrado_materias': 'postgraduate_subjects',
-            'posgrado_tipos_evaluaciones_notas': 'postgraduate_grade_evaluation_types',
-            'posgrado_asignaciones_docentes': 'postgraduate_teacher_assignments',
-            'posgrado_calificaciones': 'postgraduate_grades',
-            'posgrado_asignaciones_horarios': 'postgraduate_schedule_assignments',
-            'posgrado_clases_videos': 'postgraduate_class_videos',
+            # Postgrado administrativo
+            'personas_directores_posgrados': 'persona_director_posgrado',
+            'personas_facultades_administradores': 'persona_facultad_administrador',
+            'personas_roles': 'persona_rol',
+            'posgrados_programas': 'posgrado_programa',
+            'personas_alumnos_posgrados': 'persona_alumno_posgrado',
+            'cuentas_cargos_posgrados': 'cuenta_cargo_posgrado',
+            'cuentas_cargos_posgrados_conceptos': 'cuenta_cargo_posgrado_concepto',
+            'cuentas_cargos_conceptos_posgrados': 'cuenta_cargo_concepto_posgrado',
+            'posgrados_contratos': 'posgrado_contrato',
+            'posgrados_contratos_detalles': 'posgrado_contrato_detalle',
+            'posgrados_contratos_detalles_desglose': 'posgrado_contrato_detalle_desglose',
+            'posgrados_transacciones': 'posgrado_transaccion',
+            'posgrados_transacciones_detalles': 'posgrado_transaccion_detalle',
+            'posgrados_transacciones_detalles_desglose': 'posgrado_transaccion_detalle_desglose',
+            'montos_excedentes': 'monto_excedente',
+            'tramites_documentos': 'tramite_documento',
+            'niveles_academicos_tramites_documentos': 'nivel_academico_tramite_documento',
+            'posgrado_alumnos_documentos': 'posgrado_alumno_documento',
+            'extractos_bancarios': 'extracto_bancario',
+            
+            # Postgrado académico
+            'posgrado_niveles': 'posgrado_nivel',
+            'posgrado_materias': 'posgrado_materia',
+            'posgrado_tipos_evaluaciones_notas': 'posgrado_tipo_evaluacion_nota',
+            'posgrado_asignaciones_docentes': 'posgrado_asignacion_docente',
+            'posgrado_calificaciones': 'posgrado_calificacion',
+            'posgrado_asignaciones_horarios': 'posgrado_asignacion_horario',
+            'posgrado_clases_videos': 'posgrado_clase_video',
         }
         
-        # Mapeo inverso
-        self.english_to_spanish = {v: k for k, v in self.spanish_to_english.items()}
-        
-        # Palabras base para traducciones automáticas
-        self.word_translations = {
-            'usuario': 'user',
-            'persona': 'person',
-            'carrera': 'career',
-            'facultad': 'faculty',
-            'edificio': 'building',
-            'ambiente': 'environment',
-            'pais': 'country',
-            'departamento': 'department',
-            'provincia': 'province',
-            'localidad': 'locality',
-            'rol': 'role',
-            'menu': 'menu',
-            'modulo': 'module',
-            'configuracion': 'configuration',
-            'area': 'area',
-            'campus': 'campus',
-            'bloque': 'block',
-            'piso': 'floor',
-            'tipo': 'type',
-            'grupo': 'group',
-            'sexo': 'gender',
-            'estado': 'status',
-            'emision': 'issuer',
-            'cedula': 'id_card',
-            'nivel': 'level',
-            'academico': 'academic',
-            'sede': 'campus',
-            'modalidad': 'modality',
-            'alumno': 'student',
-            'docente': 'teacher',
-            'administrativo': 'administrative',
-            'director': 'director',
-            'decano': 'dean',
-            'gestion': 'management',
-            'periodo': 'period',
-            'evaluacion': 'evaluation',
-            'nota': 'grade',
-            'dia': 'day',
-            'hora': 'hour',
-            'clase': 'class',
-            'cuenta': 'account',
-            'concepto': 'concept',
-            'posgrado': 'postgraduate',
-            'programa': 'program',
-            'cargo': 'charge',
-            'contrato': 'contract',
-            'detalle': 'detail',
-            'desglose': 'breakdown',
-            'transaccion': 'transaction',
-            'monto': 'amount',
-            'excedente': 'excess',
-            'tramite': 'procedure',
-            'documento': 'document',
-            'extracto': 'statement',
-            'bancario': 'bank',
-            'materia': 'subject',
-            'asignacion': 'assignment',
-            'calificacion': 'grade',
-            'horario': 'schedule',
-            'video': 'video',
+        # Mapeo para inglés (usando inflect para la mayoría)
+        self.plural_to_singular_en = {
+            'users': 'user',
+            'products': 'product',
+            'categories': 'category',
+            'orders': 'order',
+            'customers': 'customer',
+            'companies': 'company',
+            'countries': 'country',
+            'cities': 'city',
+            'universities': 'university',
+            'faculties': 'faculty',
+            'students': 'student',
+            'teachers': 'teacher',
+            'courses': 'course',
+            'subjects': 'subject',
+            'grades': 'grade',
+            'schedules': 'schedule',
         }
-    
+        
     def convert_table_to_model(self, table_name, language):
         """
-        Convertir nombre de tabla a nombre de modelo
-        Args:
-            table_name: nombre de la tabla (ej: 'usuarios', 'user_profiles')
-            language: 'español' o 'inglés'
-        Returns:
-            nombre del modelo en PascalCase (ej: 'Usuario', 'UserProfile')
+        Convierte nombre de tabla a nombre de modelo
         """
-        # Remover prefijos comunes
-        cleaned_name = self._remove_prefixes(table_name)
-        
-        # Convertir a singular
-        singular_name = self._to_singular(cleaned_name, language)
-        
-        # Convertir snake_case a PascalCase
-        pascal_name = self._snake_to_pascal(singular_name)
-        
-        return pascal_name
-    
-    def _remove_prefixes(self, table_name):
-        """Remover prefijos comunes de tablas"""
-        prefixes = ['tbl_', 'tb_', 't_']
-        for prefix in prefixes:
-            if table_name.startswith(prefix):
-                return table_name[len(prefix):]
-        return table_name
-    
-    def _to_singular(self, table_name, language):
-        """Convertir nombre plural a singular"""
         if language == "español":
-            return self._spanish_to_singular(table_name)
-        else:  # inglés
-            return self._english_to_singular(table_name)
+            return self._convert_spanish_table_to_model(table_name)
+        elif language == "inglés":
+            return self._convert_english_table_to_model(table_name)
+        else:
+            raise ValueError(f"Idioma no soportado: {language}")
     
-    def _spanish_to_singular(self, word):
-        """Convertir palabra en español de plural a singular"""
-        # Si tenemos una traducción específica en nuestro diccionario
-        if word in self.spanish_to_english:
-            english_plural = self.spanish_to_english[word]
-            english_singular = self.inflect_engine.singular_noun(english_plural)
-            if english_singular:
-                # Intentar traducir de vuelta
-                if english_singular in self.english_to_spanish:
-                    return self.english_to_spanish[english_singular]
+    def _convert_spanish_table_to_model(self, table_name):
+        """
+        Convierte tabla en español a modelo
+        Ej: 'personas_alumnos' -> 'PersonaAlumno'
+        """
+        # Buscar en el mapeo específico
+        if table_name in self.plural_to_singular_es:
+            singular = self.plural_to_singular_es[table_name]
+        else:
+            # Intentar conversión automática para casos no mapeados
+            singular = self._auto_convert_to_singular_spanish(table_name)
+        
+        # Convertir a PascalCase
+        return self._to_pascal_case(singular)
+    
+    def _convert_english_table_to_model(self, table_name):
+        """
+        Convierte tabla en inglés a modelo
+        Ej: 'user_profiles' -> 'UserProfile'
+        """
+        # Buscar en el mapeo específico
+        if table_name in self.plural_to_singular_en:
+            singular = self.plural_to_singular_en[table_name]
+        else:
+            # Usar inflect para convertir a singular
+            words = table_name.split('_')
+            singular_words = []
+            for word in words:
+                singular_word = self.inflect_engine.singular_noun(word)
+                if singular_word:
+                    singular_words.append(singular_word)
                 else:
-                    # Si no tenemos traducción específica, aplicar reglas básicas
-                    return self._apply_spanish_singular_rules(word)
-            else:
-                # Si inflect no puede singularizar, aplicar reglas básicas
-                return self._apply_spanish_singular_rules(word)
-        else:
-            # Para palabras que no están en nuestro diccionario principal,
-            # intentar traducción por partes
-            return self._convert_spanish_compound_to_singular(word)
-    
-    def _convert_spanish_compound_to_singular(self, word):
-        """Convertir palabra compuesta española a singular"""
-        if '_' in word:
-            parts = word.split('_')
-            singular_parts = []
-            for part in parts:
-                # Buscar en traducciones de palabras base
-                singular_part = self._apply_spanish_singular_rules(part)
-                singular_parts.append(singular_part)
-            return '_'.join(singular_parts)
-        else:
-            return self._apply_spanish_singular_rules(word)
-    
-    def _apply_spanish_singular_rules(self, word):
-        """Aplicar reglas básicas de singularización en español"""
-        # Reglas básicas de español
-        if word.endswith('es'):
-            # casos como 'usuarios' -> 'usuario', 'gestiones' -> 'gestion'
-            if word.endswith('ones'):
-                return word[:-4] + 'on'  # 'gestiones' -> 'gestion'
-            elif word.endswith('nes'):
-                return word[:-3] + 'n'   # 'examenes' -> 'examen'
-            elif word.endswith('ies'):
-                return word[:-3] + 'y'   # No común en español, pero por si acaso
-            else:
-                return word[:-2]  # 'usuarios' -> 'usuario'
-        elif word.endswith('s') and not word.endswith('us'):
-            return word[:-1]  # 'productos' -> 'producto'
-        else:
-            return word  # ya es singular o no sabemos cómo convertir
-    
-    def _english_to_singular(self, word):
-        """Convertir palabra en inglés de plural a singular usando inflect"""
-        # Si es una palabra compuesta con underscore
-        if '_' in word:
-            parts = word.split('_')
-            # Singularizar la última parte
-            last_part = parts[-1]
-            singular_last = self.inflect_engine.singular_noun(last_part)
-            if singular_last:
-                parts[-1] = singular_last
-                return '_'.join(parts)
-            else:
-                return word  # Ya es singular o no se puede convertir
-        else:
-            # Palabra simple
-            singular = self.inflect_engine.singular_noun(word)
-            return singular if singular else word
-    
-    def _snake_to_pascal(self, snake_str):
-        """Convertir snake_case a PascalCase"""
-        # Dividir por underscores y capitalizar cada parte
-        parts = snake_str.split('_')
-        return ''.join(word.capitalize() for word in parts)
-    
-    def convert_model_to_table(self, model_name, language):
-        """
-        Convertir nombre de modelo a nombre de tabla (proceso inverso)
-        Args:
-            model_name: nombre del modelo (ej: 'Usuario', 'UserProfile')
-            language: 'español' o 'inglés'
-        Returns:
-            nombre de tabla en snake_case plural
-        """
-        # Convertir PascalCase a snake_case
-        snake_name = self._pascal_to_snake(model_name)
+                    singular_words.append(word)
+            singular = '_'.join(singular_words)
         
-        # Convertir a plural
+        # Convertir a PascalCase
+        return self._to_pascal_case(singular)
+    
+    def _auto_convert_to_singular_spanish(self, table_name):
+        """
+        Conversión automática de plural a singular en español
+        """
+        # Reglas básicas del español
+        if table_name.endswith('es'):
+            # casos, clases -> caso, clase
+            return table_name[:-2]
+        elif table_name.endswith('s') and not table_name.endswith('_s'):
+            # productos -> producto
+            return table_name[:-1]
+        else:
+            # Si no termina en 's', probablemente ya es singular o es un caso especial
+            return table_name
+    
+    def _to_pascal_case(self, snake_case_str):
+        """
+        Convierte snake_case a PascalCase
+        Ej: 'persona_alumno' -> 'PersonaAlumno'
+        """
+        words = snake_case_str.split('_')
+        return ''.join(word.capitalize() for word in words)
+    
+    def _to_snake_case(self, pascal_case_str):
+        """
+        Convierte PascalCase a snake_case
+        Ej: 'PersonaAlumno' -> 'persona_alumno'
+        """
+        # Insertar guión bajo antes de letras mayúsculas
+        s1 = re.sub('(.)([A-Z][a-z]+)', r'\1_\2', pascal_case_str)
+        return re.sub('([a-z0-9])([A-Z])', r'\1_\2', s1).lower()
+    
+    def get_table_name_from_model(self, model_name, language):
+        """
+        Convierte nombre de modelo a nombre de tabla
+        """
+        snake_case = self._to_snake_case(model_name)
+        
         if language == "español":
-            return self._to_spanish_plural(snake_name)
+            return self._convert_singular_to_plural_spanish(snake_case)
+        elif language == "inglés":
+            return self._convert_singular_to_plural_english(snake_case)
         else:
-            return self._to_english_plural(snake_name)
+            raise ValueError(f"Idioma no soportado: {language}")
     
-    def _pascal_to_snake(self, pascal_str):
-        """Convertir PascalCase a snake_case"""
-        # Insertar underscore antes de cada letra mayúscula (excepto la primera)
-        snake = re.sub('(.)([A-Z][a-z]+)', r'\1_\2', pascal_str)
-        snake = re.sub('([a-z0-9])([A-Z])', r'\1_\2', snake)
-        return snake.lower()
-    
-    def _to_spanish_plural(self, word):
-        """Convertir palabra singular a plural en español"""
-        if word.endswith('on'):
-            return word[:-2] + 'ones'  # 'gestion' -> 'gestiones'
-        elif word.endswith(('a', 'e', 'i', 'o', 'u')):
-            return word + 's'  # 'usuario' -> 'usuarios'
+    def _convert_singular_to_plural_spanish(self, singular):
+        """
+        Convierte singular a plural en español
+        """
+        # Buscar en el mapeo inverso
+        for plural, sing in self.plural_to_singular_es.items():
+            if sing == singular:
+                return plural
+        
+        # Aplicar reglas básicas
+        if singular.endswith(('a', 'e', 'i', 'o', 'u')):
+            return singular + 's'
+        elif singular.endswith('z'):
+            return singular[:-1] + 'ces'
         else:
-            return word + 'es'  # 'nivel' -> 'niveles'
+            return singular + 'es'
     
-    def _to_english_plural(self, word):
-        """Convertir palabra singular a plural en inglés"""
-        if '_' in word:
-            parts = word.split('_')
-            # Pluralizar la última parte
-            last_part = parts[-1]
-            plural_last = self.inflect_engine.plural_noun(last_part)
-            if plural_last:
-                parts[-1] = plural_last
-                return '_'.join(parts)
-            else:
-                return word + 's'  # fallback
-        else:
-            plural = self.inflect_engine.plural_noun(word)
-            return plural if plural else word + 's'
-    
-    def get_relation_name(self, table_name, language, relation_type="belongsTo"):
+    def _convert_singular_to_plural_english(self, singular):
         """
-        Generar nombre de relación basado en el nombre de tabla
-        Args:
-            table_name: nombre de la tabla relacionada
-            language: idioma
-            relation_type: tipo de relación ('belongsTo', 'hasMany', 'hasOne')
+        Convierte singular a plural en inglés usando inflect
         """
-        if relation_type == "belongsTo":
-            # Para belongsTo usamos singular en camelCase
-            singular = self._to_singular(table_name, language)
-            return self._snake_to_camel(singular)
-        elif relation_type in ["hasMany", "belongsToMany"]:
-            # Para hasMany usamos plural en camelCase
-            plural = self._to_plural(table_name, language)
-            return self._snake_to_camel(plural)
-        else:  # hasOne
-            # Para hasOne usamos singular en camelCase
-            singular = self._to_singular(table_name, language)
-            return self._snake_to_camel(singular)
+        # Buscar en el mapeo inverso
+        for plural, sing in self.plural_to_singular_en.items():
+            if sing == singular:
+                return plural
+        
+        # Usar inflect para generar plural
+        words = singular.split('_')
+        plural_words = []
+        for word in words:
+            plural_word = self.inflect_engine.plural(word)
+            plural_words.append(plural_word)
+        
+        return '_'.join(plural_words)
     
-    def _to_plural(self, word, language):
-        """Convertir palabra a plural según el idioma"""
-        if language == "español":
-            return self._to_spanish_plural(word)
-        else:
-            return self._to_english_plural(word)
-    
-    def _snake_to_camel(self, snake_str):
-        """Convertir snake_case a camelCase (primera letra minúscula)"""
-        parts = snake_str.split('_')
-        if len(parts) == 1:
-            return parts[0]
-        return parts[0] + ''.join(word.capitalize() for word in parts[1:])
-    
-    def clean_foreign_key_name(self, fk_column):
+    def get_model_properties(self, table_name, language):
         """
-        Limpiar nombre de columna foreign key para obtener el nombre base
-        Ej: 'user_id' -> 'user', 'categoria_id' -> 'categoria'
+        Obtiene propiedades del modelo basadas en el nombre de la tabla
         """
-        if fk_column.endswith('_id'):
-            return fk_column[:-3]
-        return fk_column
-
-
-# Función de compatibilidad para obtener todos los modelos
-def get_all_table_to_model_mappings(language='español'):
-    """
-    Función helper para obtener todas las conversiones de tabla a modelo
-    Args:
-        language: 'español' o 'inglés'
-    Returns:
-        dict con {table_name: model_name}
-    """
-    converter = LanguageConverter()
+        model_name = self.convert_table_to_model(table_name, language)
+        
+        return {
+            'class_name': model_name,
+            'table_name': table_name,
+            'variable_name': self._to_snake_case(model_name).lower(),
+            'collection_name': self.inflect_engine.plural(model_name.lower()) if language == "inglés" else f"{model_name.lower()}s"
+        }
     
-    # Lista de todas las tablas del sistema
-    all_tables = list(converter.spanish_to_english.keys())
+    def is_junction_table(self, table_name):
+        """
+        Determina si una tabla es una tabla de unión (muchos a muchos)
+        """
+        # Patrones comunes para tablas de unión
+        junction_patterns = [
+            '_',  # Contiene guión bajo (ej: roles_menus_principales)
+            'persona_',  # Tablas de personas con roles
+            'posgrado_',  # Tablas de postgrado con relaciones
+            'cuenta_cargo_',  # Tablas de cuentas y cargos
+        ]
+        
+        # Contar guiones bajos
+        underscore_count = table_name.count('_')
+        
+        # Si tiene más de 2 guiones bajos, probablemente es tabla de unión
+        if underscore_count >= 2:
+            return True
+            
+        # Verificar patrones específicos
+        for pattern in junction_patterns:
+            if pattern in table_name and underscore_count >= 1:
+                return True
+        
+        return False
     
-    models_dict = {}
-    for table_name in all_tables:
-        model_name = converter.convert_table_to_model(table_name, language)
-        models_dict[table_name] = model_name
-    
-    return models_dict
-
-
-# Ejemplo de uso
-if __name__ == "__main__":
-    converter = LanguageConverter()
-    
-    # Ejemplos de conversión
-    test_tables = ['usuarios', 'posgrados_programas', 'personas_alumnos_posgrados', 'roles_menus_principales']
-    
-    print("=== CONVERSIONES INDIVIDUALES ===")
-    for table in test_tables:
-        print(f"{table}:")
-        print(f"  Español: {converter.convert_table_to_model(table, 'español')}")
-        print(f"  Inglés: {converter.convert_table_to_model(table, 'inglés')}")
-        print()
-    
-    print("=== TODOS LOS MODELOS EN ESPAÑOL ===")
-    spanish_models = get_all_table_to_model_mappings('español')
-    for table, model in list(spanish_models.items())[:10]:  # Mostrar solo los primeros 10
-        print(f"{table} -> {model}")
+    def get_relationship_names(self, table_name, language):
+        """
+        Genera nombres sugeridos para relaciones basados en el nombre de la tabla
+        """
+        if not self.is_junction_table(table_name):
+            return None
+        
+        parts = table_name.split('_')
+        if len(parts) >= 2:
+            # Para tabla 'roles_menus_principales'
+            # Relación 1: role -> roles
+            # Relación 2: menu_principal -> menus_principales
+            
+            relationships = []
+            for i in range(len(parts)):
+                part = parts[i]
+                if i < len(parts) - 1:
+                    # Combinar partes si es necesario
+                    combined = '_'.join(parts[i:i+2])
+                    if combined in self.plural_to_singular_es:
+                        singular = self.plural_to_singular_es[combined]
+                        model_name = self._to_pascal_case(singular)
+                        relationships.append({
+                            'table_part': combined,
+                            'model_name': model_name,
+                            'foreign_key': f"id_{singular}",
+                            'relationship_name': singular
+                        })
+                        continue
+                
+                # Parte individual
+                if part in self.plural_to_singular_es.values():
+                    # Ya es singular
+                    model_name = self._to_pascal_case(part)
+                    relationships.append({
+                        'table_part': part,
+                        'model_name': model_name,
+                        'foreign_key': f"id_{part}",
+                        'relationship_name': part
+                    })
+                else:
+                    # Buscar plural
+                    singular = self.plural_to_singular_es.get(part, self._auto_convert_to_singular_spanish(part))
+                    model_name = self._to_pascal_case(singular)
+                    relationships.append({
+                        'table_part': part,
+                        'model_name': model_name,
+                        'foreign_key': f"id_{singular}",
+                        'relationship_name': singular
+                    })
+            
+            return relationships
+        
+        return None
