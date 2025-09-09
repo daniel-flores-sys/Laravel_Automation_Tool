@@ -25,7 +25,7 @@ class LanguageConverter:
             'roles_menus_principales': 'rol_menu_principal',
             
             # Gestión de ambientes
-            'campus': 'campus',
+            'campus': 'campu',  # Nota: en tu DB usas 'campu' como singular
             'edificios': 'edificio',
             'facultades_edificios': 'facultad_edificio',
             'bloques': 'bloque',
@@ -204,6 +204,18 @@ class LanguageConverter:
         s1 = re.sub('(.)([A-Z][a-z]+)', r'\1_\2', pascal_case_str)
         return re.sub('([a-z0-9])([A-Z])', r'\1_\2', s1).lower()
     
+    def _to_camel_case(self, snake_case_str):
+        """
+        Convierte snake_case a camelCase
+        Ej: 'tipo_ambiente' -> 'tipoAmbiente'
+        """
+        words = snake_case_str.split('_')
+        if len(words) == 0:
+            return snake_case_str
+        
+        # Primera palabra en minúscula, resto en capitalize
+        return words[0].lower() + ''.join(word.capitalize() for word in words[1:])
+    
     def get_table_name_from_model(self, model_name, language):
         """
         Convierte nombre de modelo a nombre de tabla
@@ -291,57 +303,306 @@ class LanguageConverter:
         
         return False
     
-    def get_relationship_names(self, table_name, language):
+    def clean_foreign_key_name(self, foreign_key):
         """
-        Genera nombres sugeridos para relaciones basados en el nombre de la tabla
+        Limpia el nombre de la clave foránea para generar nombres de relación
         """
-        if not self.is_junction_table(table_name):
-            return None
+        # Remover el prefijo 'id_' si existe
+        if foreign_key.startswith('id_'):
+            clean_name = foreign_key[3:]
+        else:
+            clean_name = foreign_key
         
-        parts = table_name.split('_')
-        if len(parts) >= 2:
-            # Para tabla 'roles_menus_principales'
-            # Relación 1: role -> roles
-            # Relación 2: menu_principal -> menus_principales
+        # Convertir a camelCase para nombres de relación
+        return self._to_camel_case(clean_name)
+    
+    def get_foreign_key_relationship_name(self, foreign_key, language="español"):
+        """
+        Genera nombre de relación basado en clave foránea
+        """
+        if foreign_key.startswith('id_'):
+            base_name = foreign_key[3:]  # Remover 'id_'
+        else:
+            base_name = foreign_key
+        
+        # Convertir a camelCase para el nombre de la relación
+        return self._to_camel_case(base_name)
+    
+    def get_model_name_from_foreign_key(self, foreign_key, language="español"):
+        """
+        Obtiene el nombre del modelo basado en la clave foránea
+        """
+        if foreign_key.startswith('id_'):
+            table_part = foreign_key[3:]  # Remover 'id_'
+        else:
+            table_part = foreign_key
+        
+        # Buscar en el mapeo de singular a modelo
+        if language == "español":
+            # Si ya está en singular en nuestro mapeo, usarlo
+            if table_part in self.plural_to_singular_es.values():
+                return self._to_pascal_case(table_part)
             
-            relationships = []
-            for i in range(len(parts)):
-                part = parts[i]
-                if i < len(parts) - 1:
-                    # Combinar partes si es necesario
-                    combined = '_'.join(parts[i:i+2])
-                    if combined in self.plural_to_singular_es:
-                        singular = self.plural_to_singular_es[combined]
-                        model_name = self._to_pascal_case(singular)
-                        relationships.append({
-                            'table_part': combined,
-                            'model_name': model_name,
-                            'foreign_key': f"id_{singular}",
-                            'relationship_name': singular
-                        })
-                        continue
+            # Buscar si es plural y convertir a singular
+            for plural, singular in self.plural_to_singular_es.items():
+                if table_part == plural:
+                    return self._to_pascal_case(singular)
+            
+            # Si no se encuentra, asumir que ya es singular
+            return self._to_pascal_case(table_part)
+        
+        elif language == "inglés":
+            # Usar inflect para convertir a singular si es necesario
+            singular = self.inflect_engine.singular_noun(table_part)
+            if singular:
+                return self._to_pascal_case(singular)
+            else:
+                return self._to_pascal_case(table_part)
+        
+        return self._to_pascal_case(table_part)
+    
+    def get_inverse_relationship_name(self, model_name, foreign_key, language="español"):
+        """
+        Genera nombre para la relación inversa
+        """
+        # Convertir modelo a snake_case y pluralizar
+        snake_model = self._to_snake_case(model_name)
+        
+        if language == "español":
+            # Buscar el plural en nuestro mapeo
+            for plural, singular in self.plural_to_singular_es.items():
+                if singular == snake_model:
+                    return self._to_camel_case(plural)
+            
+            # Si no se encuentra, aplicar reglas básicas
+            return self._to_camel_case(self._convert_singular_to_plural_spanish(snake_model))
+        
+        elif language == "inglés":
+            plural = self.inflect_engine.plural(snake_model)
+            return self._to_camel_case(plural)
+        
+        return self._to_camel_case(snake_model + 's')
+    
+    def clean_column_name(self, column_name):
+        """
+        Limpia nombres de columnas para usar en modelos
+        """
+        # Remover prefijos comunes
+        if column_name.startswith('id_'):
+            return column_name  # Mantener claves foráneas como están
+        
+        # Convertir a snake_case limpio
+        return column_name.lower().strip()
+    
+    def is_foreign_key_column(self, column_name):
+        """
+        Determina si una columna es clave foránea
+        """
+        return column_name.startswith('id_') and column_name != 'id'
+    
+    def get_fillable_columns(self, columns):
+        """
+        Filtra columnas para el array fillable de Laravel
+        """
+        excluded = ['id', 'created_at', 'updated_at', 'deleted_at']
+        return [col for col in columns if col not in excluded]
+    
+    def get_hidden_columns(self, columns):
+        """
+        Obtiene columnas que deberían estar ocultas
+        """
+        hidden_patterns = ['password', 'token', 'secret', 'hash']
+        return [col for col in columns if any(pattern in col.lower() for pattern in hidden_patterns)]
+    
+    def get_date_columns(self, columns):
+        """
+        Identifica columnas de fecha para el array dates de Laravel
+        """
+        date_patterns = ['fecha', 'date', '_at']
+        date_columns = []
+        
+        for col in columns:
+            col_lower = col.lower()
+            if any(pattern in col_lower for pattern in date_patterns):
+                date_columns.append(col)
+        
+        return date_columns
+    
+    def get_cast_columns(self, column_info):
+        """
+        Genera array de casts para Laravel basado en tipos de columna
+        """
+        casts = {}
+        
+        for col_name, col_info in column_info.items():
+            data_type = col_info.get('data_type', '').lower()
+            
+            if data_type in ['boolean', 'bool']:
+                casts[col_name] = 'boolean'
+            elif data_type in ['integer', 'int', 'serial']:
+                casts[col_name] = 'integer'
+            elif data_type in ['float', 'double', 'decimal', 'numeric']:
+                casts[col_name] = 'float'
+            elif data_type in ['json', 'jsonb']:
+                casts[col_name] = 'array'
+            elif 'date' in data_type:
+                casts[col_name] = 'date'
+            elif 'timestamp' in data_type:
+                casts[col_name] = 'datetime'
+        
+        return casts
+    
+    def get_relation_name(self, foreign_key, language="español", relation_type=None):
+        """
+        Genera el nombre de la relación basado en la clave foránea
+        Este es el método principal usado por el ModelGenerator
+        
+        Args:
+            foreign_key: Nombre de la clave foránea
+            language: Idioma de conversión
+            relation_type: Tipo de relación (belongsTo, hasMany, etc.) - opcional
+        """
+        # Remover el prefijo 'id_' si existe
+        if foreign_key.startswith('id_'):
+            relation_base = foreign_key[3:]
+        else:
+            relation_base = foreign_key
+        
+        # Convertir a camelCase para nombres de relación
+        relation_name = self._to_camel_case(relation_base)
+        
+        # Si es hasMany, pluralizar el nombre de la relación
+        if relation_type == "hasMany":
+            if language == "español":
+                # Buscar el plural en nuestro mapeo
+                for plural, singular in self.plural_to_singular_es.items():
+                    if singular == relation_base:
+                        return self._to_camel_case(plural)
                 
-                # Parte individual
-                if part in self.plural_to_singular_es.values():
-                    # Ya es singular
-                    model_name = self._to_pascal_case(part)
-                    relationships.append({
-                        'table_part': part,
-                        'model_name': model_name,
-                        'foreign_key': f"id_{part}",
-                        'relationship_name': part
-                    })
-                else:
-                    # Buscar plural
-                    singular = self.plural_to_singular_es.get(part, self._auto_convert_to_singular_spanish(part))
-                    model_name = self._to_pascal_case(singular)
-                    relationships.append({
-                        'table_part': part,
-                        'model_name': model_name,
-                        'foreign_key': f"id_{singular}",
-                        'relationship_name': singular
-                    })
+                # Si no se encuentra, aplicar reglas básicas de pluralización
+                plural_base = self._convert_singular_to_plural_spanish(relation_base)
+                return self._to_camel_case(plural_base)
             
-            return relationships
+            elif language == "inglés":
+                plural_base = self.inflect_engine.plural(relation_base)
+                return self._to_camel_case(plural_base)
         
-        return None
+        return relation_name
+    
+    def get_relation_model(self, foreign_key, language="español"):
+        """
+        Obtiene el nombre del modelo relacionado basado en la clave foránea
+        """
+        return self.get_model_name_from_foreign_key(foreign_key, language)
+    
+    def get_relation_type(self, foreign_key, table_name, related_table=None):
+        """
+        Determina el tipo de relación (belongsTo, hasMany, etc.)
+        """
+        # Por defecto, una clave foránea indica una relación belongsTo
+        if foreign_key.startswith('id_') and foreign_key != 'id':
+            return 'belongsTo'
+        
+        # Si es tabla de unión, podría ser belongsToMany
+        if self.is_junction_table(table_name):
+            return 'belongsToMany'
+        
+        return 'belongsTo'
+    
+    def generate_relationship_methods(self, table_name, foreign_keys, language="español"):
+        """
+        Genera métodos de relación completos para un modelo
+        """
+        relationships = []
+        
+        for fk in foreign_keys:
+            relation_name = self.get_relation_name(fk, language)
+            model_name = self.get_relation_model(fk, language)
+            relation_type = self.get_relation_type(fk, table_name)
+            
+            # Generar método de relación
+            method_code = self._generate_relation_method(
+                relation_name, model_name, relation_type, fk
+            )
+            
+            relationships.append({
+                'name': relation_name,
+                'model': model_name,
+                'type': relation_type,
+                'foreign_key': fk,
+                'method_code': method_code
+            })
+        
+        return relationships
+    
+    def _generate_relation_method(self, relation_name, model_name, relation_type, foreign_key):
+        """
+        Genera el código del método de relación
+        """
+        if relation_type == 'belongsTo':
+            method_code = f"""
+    public function {relation_name}()
+    {{
+        return $this->belongsTo({model_name}::class, '{foreign_key}');
+    }}"""
+        elif relation_type == 'hasMany':
+            method_code = f"""
+    public function {relation_name}()
+    {{
+        return $this->hasMany({model_name}::class, '{foreign_key}');
+    }}"""
+        elif relation_type == 'belongsToMany':
+            method_code = f"""
+    public function {relation_name}()
+    {{
+        return $this->belongsToMany({model_name}::class, '{foreign_key}');
+    }}"""
+        else:
+            method_code = f"""
+    public function {relation_name}()
+    {{
+        return $this->{relation_type}({model_name}::class);
+    }}"""
+        
+        return method_code
+    
+    def get_table_singular_name(self, table_name, language="español"):
+        """
+        Obtiene el nombre singular de una tabla
+        """
+        if language == "español":
+            return self.plural_to_singular_es.get(table_name, 
+                self._auto_convert_to_singular_spanish(table_name))
+        elif language == "inglés":
+            singular = self.inflect_engine.singular_noun(table_name)
+            return singular if singular else table_name
+        
+        return table_name
+    
+    def validate_model_name(self, model_name):
+        """
+        Valida que el nombre del modelo sea válido para PHP/Laravel
+        """
+        # Verificar que empiece con mayúscula
+        if not model_name[0].isupper():
+            return False
+        
+        # Verificar que no contenga caracteres especiales
+        if not re.match(r'^[A-Za-z][A-Za-z0-9]*$', model_name):
+            return False
+        
+        # Verificar que no sea una palabra reservada de PHP
+        php_reserved = [
+            'Abstract', 'And', 'Array', 'As', 'Break', 'Case', 'Catch', 'Class',
+            'Clone', 'Const', 'Continue', 'Declare', 'Default', 'Do', 'Else',
+            'Elseif', 'Enddeclare', 'Endfor', 'Endforeach', 'Endif', 'Endswitch',
+            'Endwhile', 'Extends', 'Final', 'For', 'Foreach', 'Function', 'Global',
+            'Goto', 'If', 'Implements', 'Include', 'Interface', 'Instanceof',
+            'Namespace', 'New', 'Or', 'Private', 'Protected', 'Public', 'Return',
+            'Static', 'Switch', 'Throw', 'Try', 'Use', 'Var', 'While', 'Xor'
+        ]
+        
+        if model_name in php_reserved:
+            return False
+        
+        return True
